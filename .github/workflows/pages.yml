@@ -1,0 +1,135 @@
+# Builds every talk under talks/ and publishes them to GitHub Pages.
+#
+#   psymbio.github.io/flutter_deck/                 the index
+#   psymbio.github.io/flutter_deck/mouse_huddle/    one talk
+#
+# A talk is any directory under talks/ with a pubspec.yaml. Adding one needs
+# no change here. The shared engine/ package resolves on its own, because the
+# whole repository is checked out and each pubspec points at ../../engine.
+
+name: Publish the decks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never let two deploys race; the newer push wins.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Build every talk
+        run: |
+          set -euo pipefail
+          repo="${GITHUB_REPOSITORY#*/}"
+          mkdir -p site
+
+          for dir in talks/*/; do
+            name="$(basename "$dir")"
+            [ -f "${dir}pubspec.yaml" ] || continue
+
+            echo "::group::${name}"
+            (
+              cd "$dir"
+              # web/ is generated, so it is usually not in the repository.
+              [ -d web ] || flutter create --platforms=web .
+              flutter pub get
+              # --base-href must match where the talk will be served from.
+              # --no-web-resources-cdn bundles CanvasKit with the build, so a
+              # talk still opens on a venue network that blocks gstatic.
+              flutter build web \
+                --release \
+                --no-web-resources-cdn \
+                --base-href "/${repo}/${name}/"
+            )
+
+            mkdir -p "site/${name}"
+            cp -R "${dir}build/web/." "site/${name}/"
+            echo "::endgroup::"
+          done
+
+      - name: Write the index page
+        run: |
+          set -euo pipefail
+          {
+            cat <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Talks</title>
+          <style>
+            :root { color-scheme: light dark; --ink:#14181c; --muted:#5b656d;
+                    --line:#d7dce1; --page:#fff; --card:#fff; }
+            @media (prefers-color-scheme: dark) {
+              :root { --ink:#eef2f5; --muted:#9aa5ae; --line:#2b3238;
+                      --page:#101317; --card:#161a1f; }
+            }
+            * { box-sizing: border-box; }
+            body { margin:0; padding:64px 16px; background:var(--page);
+                   color:var(--ink); font:16px/1.5 system-ui, sans-serif; }
+            main { max-width: 760px; margin: 0 auto; }
+            h1 { font-size: 34px; letter-spacing:-.02em; margin:0 0 6px; }
+            p.sub { color:var(--muted); margin:0 0 36px; }
+            a.talk { display:block; padding:20px 22px; margin-bottom:14px;
+                     border:2px solid var(--line); border-radius:2px;
+                     background:var(--card); color:inherit;
+                     text-decoration:none; }
+            a.talk:hover { border-color:currentColor; }
+            a.talk strong { display:block; font-size:21px; }
+            a.talk span { color:var(--muted); font-size:14px; }
+            footer { margin-top:40px; color:var(--muted); font-size:14px; }
+          </style>
+          </head>
+          <body><main>
+          <h1>Talks</h1>
+          <p class="sub">Arrow keys or click to move. P opens the presenter
+          view, D the pen, F fullscreen.</p>
+          HTML
+            for dir in site/*/; do
+              name="$(basename "$dir")"
+              title="$name"
+              [ -f "talks/${name}/TITLE" ] && title="$(head -n1 "talks/${name}/TITLE")"
+              printf '<a class="talk" href="./%s/"><strong>%s</strong><span>/%s/</span></a>\n' \
+                "$name" "$title" "$name"
+            done
+            printf '<footer>Built from the repository on %s.</footer>\n' "$(date -u '+%-d %B %Y')"
+            printf '</main></body></html>\n'
+          } > site/index.html
+          # Stop Pages running the output through Jekyll, which would drop
+          # files and folders whose names begin with an underscore.
+          touch site/.nojekyll
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
