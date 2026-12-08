@@ -86,6 +86,34 @@ class Anim extends StatelessWidget {
   }
 }
 
+/// Rebuilds with a value that eases 0 → 1 → 0 forever, [period] per
+/// direction. For ambient motion on a slide that is not click-driven.
+class LoopBuilder extends StatelessWidget {
+  const LoopBuilder({
+    super.key,
+    required this.period,
+    this.name = 'default',
+    this.curve = Curves.linear,
+    required this.builder,
+  });
+
+  final Duration period;
+
+  /// Name this if one slide needs more than one loop.
+  final String name;
+  final Curve curve;
+  final Widget Function(BuildContext context, double t) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final loop = SlideTimeline.of(context).looping(period, name: name);
+    return AnimatedBuilder(
+      animation: loop,
+      builder: (context, _) => builder(context, curve.transform(loop.value)),
+    );
+  }
+}
+
 /// Rebuilds with the slide's continuous stage value (0 ... steps).
 ///
 /// Use it for anything that should morph as the presenter clicks, e.g.

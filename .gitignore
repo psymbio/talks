@@ -35,3 +35,5 @@ doc/api/
 # Temporary files
 *.tmp
 *.bak
+
+talks/menp_backscatter

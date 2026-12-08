@@ -16,12 +16,18 @@ class Slide {
     this.duration = const Duration(seconds: 2),
     this.steps = 0,
     this.stepDuration = const Duration(milliseconds: 900),
+    this.notes,
     required this.builder,
   });
 
   final Duration duration;
   final int steps;
   final Duration stepDuration;
+
+  /// What to say while this slide is up. Shown only in the presenter view,
+  /// never on the audience screen.
+  final String? notes;
+
   final WidgetBuilder builder;
 }
 

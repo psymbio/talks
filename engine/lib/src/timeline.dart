@@ -68,12 +68,18 @@ class SlideTimeline {
   /// Jumps everything to its finished state, with nothing left running:
   /// the main timeline at its end, every step taken, every clip open and
   /// every looping clock parked. Used when capturing a still of a slide.
-  void settle() {
+  void settle() => settleTo(steps);
+
+  /// Jumps to [step] with nothing left running: the main timeline at its
+  /// end, the stage parked exactly on that step, clips open. Used for the
+  /// thumbnails in the presenter view and by the PNG exporter.
+  void settleTo(int step) {
+    final target = step.clamp(0, steps);
     main.stop();
     main.value = main.upperBound;
-    _step = steps;
+    _step = target;
     stage.stop();
-    stage.value = steps.toDouble();
+    stage.value = target.toDouble();
     for (final c in _clips.values) {
       c.stop();
       c.value = c.upperBound;
