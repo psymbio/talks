@@ -9,7 +9,7 @@ Each talk is its own Flutter app:
     cd talks/mouse_huddle
     flutter create .       # once, to generate the platform folders
     flutter run -d macos   # or windows, linux, chrome
-    flutter run -d web-server --web-hostname 0.0.0.0 --web-port 8080  
+
 ## Controls
 
     click  →  Space  PageDown     next step, then next slide
@@ -38,6 +38,12 @@ in the deck:
     O       opens a second browser window with the slides alone
     P       presenter view in this window: next slide, notes, timer
     D       pen: draw on the slide in glowing red (Z undo, C clear)
+
+On a phone or a tablet there is no keyboard, so the deck adds its own
+controls: tap the right-hand side to move on and the left third to go back,
+or swipe either way. A slide counter, a progress bar and two chevrons appear
+the first time you touch the screen and fade out while you read. None of it
+shows on a laptop that is only being clicked.
     B       blank the audience screen
     F       fullscreen
 

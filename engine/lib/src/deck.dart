@@ -1,13 +1,15 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import 'link.dart';
-import 'presenter.dart';
 import 'pen.dart';
+import 'presenter.dart';
 import 'slide.dart';
 import 'state.dart';
 import 'timeline.dart';
+import 'touch.dart';
 
 /// Navigation + global state for a deck. Get it with `Deck.of(context)`.
 class DeckController extends ChangeNotifier {
@@ -318,10 +320,14 @@ class _DeckState extends State<Deck> {
                   // wipe the previous one's marks.
                   ListenableBuilder(
                     listenable: c,
-                    builder: (context, _) => InkLayer(
-                      key: _ink,
-                      slideKey: c.index,
-                      child: _slideSurface(c),
+                    builder: (context, _) => TouchHud(
+                      controller: c,
+                      total: widget.slides.length,
+                      child: InkLayer(
+                        key: _ink,
+                        slideKey: c.index,
+                        child: _slideSurface(c),
+                      ),
                     ),
                   ),
                   // A blanked audience screen. The presenter window keeps
@@ -373,14 +379,13 @@ class _DeckState extends State<Deck> {
                 child: FittedBox(
                   child: SizedBox.fromSize(
                     size: widget.size,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: c.next,
-                      // Right-click is left to the platform, so the copy
-                      // menu works on selected text. Go back with the left
-                      // arrow or PageUp.
+                    // A click anywhere moves on, a finger gets sides and
+                    // swipes, and right-click is left to the platform so
+                    // the copy menu still works on selected text.
+                    child: _Moves(
+                      controller: c,
                       // Lets the audience (and the presenter) select and
-                      // copy any text on a slide. Dragging across text
+                      // copy any text on a slide. Dragging with a mouse
                       // selects it instead of advancing; a plain click and
                       // the arrow keys still move the deck.
                       child: SelectionArea(
@@ -399,6 +404,59 @@ class _DeckState extends State<Deck> {
                   ),
                 ),
               );
+  }
+}
+
+
+/// Pointer handling for the slide surface.
+///
+/// A mouse keeps the old behaviour: a click anywhere moves on, and dragging
+/// selects text. A finger gets what a phone reader expects — the left third
+/// goes back and the rest moves on, and a swipe does the same thing — which
+/// is why the horizontal drag is restricted to touch: on a laptop it would
+/// fight with selecting text.
+class _Moves extends StatelessWidget {
+  const _Moves({required this.controller, required this.child});
+
+  final DeckController controller;
+  final Widget child;
+
+  /// How far left of the slide counts as "go back", for a finger.
+  static const _backZone = 0.32;
+
+  @override
+  Widget build(BuildContext context) {
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      gestures: {
+        TapGestureRecognizer:
+            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+          TapGestureRecognizer.new,
+          (r) => r.onTapUp = (details) {
+            final width = context.size?.width ?? 0;
+            final back = details.kind == PointerDeviceKind.touch &&
+                width > 0 &&
+                details.localPosition.dx < width * _backZone;
+            back ? controller.previous() : controller.next();
+          },
+        ),
+        HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<
+            HorizontalDragGestureRecognizer>(
+          () => HorizontalDragGestureRecognizer(
+            supportedDevices: const {PointerDeviceKind.touch},
+          ),
+          (r) => r.onEnd = (details) {
+            final v = details.primaryVelocity ?? 0;
+            if (v > 220) {
+              controller.previous();
+            } else if (v < -220) {
+              controller.next();
+            }
+          },
+        ),
+      },
+      child: child,
+    );
   }
 }
 
