@@ -1,0 +1,34 @@
+name: menp_backscatter
+description: >
+  Explainer and pitch: backscatter-style wireless readout of magnetoelectric
+  nanoparticles for deep-brain neural recording.
+publish_to: none
+version: 0.2.0
+
+environment:
+  sdk: ^3.0.0
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  deck_engine:
+    path: ../../engine
+
+flutter:
+  uses-material-design: true
+  # Two families: a grotesk sans for everything the audience reads, a mono
+  # for labels, numbers and anything machine-like.
+  fonts:
+    - family: Display
+      fonts:
+        - asset: fonts/Barlow-Regular.ttf
+        - asset: fonts/Barlow-SemiBold.ttf
+          weight: 600
+        - asset: fonts/Barlow-ExtraBold.ttf
+          weight: 800
+    - family: Mono
+      fonts:
+        - asset: fonts/IBMPlexMono-Regular.ttf
+        - asset: fonts/IBMPlexMono-SemiBold.ttf
+          weight: 600

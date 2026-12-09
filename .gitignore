@@ -36,4 +36,4 @@ doc/api/
 *.tmp
 *.bak
 
-talks/menp_backscatter
+talks/menp_backscatter*:Zone.Identifier
