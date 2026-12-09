@@ -178,18 +178,8 @@ class _Hud extends StatelessWidget {
               ),
             ),
 
-            // Where you are, and how far through. Both sit in the bottom
-            // left corner, out of the slide's way: the middle of a slide is
-            // where the content is.
-            IgnorePointer(
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 14, bottom: 14),
-                  child: _Pill('${at + 1} / $total'),
-                ),
-              ),
-            ),
+            // How far through. The slide itself already prints which
+            // number it is, so the bar is all this needs to add.
             IgnorePointer(
               child: Align(
                 alignment: Alignment.bottomCenter,

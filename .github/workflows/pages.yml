@@ -44,12 +44,21 @@ jobs:
           for dir in talks/*/; do
             name="$(basename "$dir")"
             [ -f "${dir}pubspec.yaml" ] || continue
+            # A talk with a DRAFT file is not released: not built, not listed.
+            if [ -f "${dir}DRAFT" ]; then
+              echo "skipping ${name} (DRAFT)"
+              continue
+            fi
 
             echo "::group::${name}"
             (
               cd "$dir"
               # web/ is generated, so it is usually not in the repository.
               [ -d web ] || flutter create --platforms=web .
+              # One icon and one tab title for every talk. flutter create
+              # scaffolds web/ with the Flutter logo, so this runs on every
+              # build rather than being committed once.
+              python3 ../../branding/apply.py
               flutter pub get
               # --base-href must match where the talk will be served from.
               # --no-web-resources-cdn bundles CanvasKit with the build, so a
@@ -94,8 +103,12 @@ jobs:
                      background:var(--card); color:inherit;
                      text-decoration:none; }
             a.talk:hover { border-color:currentColor; }
-            a.talk strong { display:block; font-size:21px; }
-            a.talk span { color:var(--muted); font-size:14px; }
+            a.talk strong { display:block; font-size:21px;
+                            letter-spacing:-.01em; }
+            a.talk em { display:block; font-style:normal; margin-top:4px;
+                        color:var(--ink); opacity:.78; font-size:15px; }
+            a.talk span { display:block; margin-top:10px; color:var(--muted);
+                          font-size:13px; font-family:ui-monospace, monospace; }
             footer { margin-top:40px; color:var(--muted); font-size:14px; }
           </style>
           </head>
@@ -107,9 +120,14 @@ jobs:
             for dir in site/*/; do
               name="$(basename "$dir")"
               title="$name"
-              [ -f "talks/${name}/TITLE" ] && title="$(head -n1 "talks/${name}/TITLE")"
-              printf '<a class="talk" href="./%s/"><strong>%s</strong><span>/%s/</span></a>\n' \
-                "$name" "$title" "$name"
+              blurb=""
+              if [ -f "talks/${name}/TITLE" ]; then
+                title="$(sed -n '1p' "talks/${name}/TITLE")"
+                blurb="$(sed -n '2p' "talks/${name}/TITLE")"
+              fi
+              printf '<a class="talk" href="./%s/"><strong>%s</strong>' "$name" "$title"
+              [ -n "$blurb" ] && printf '<em>%s</em>' "$blurb"
+              printf '<span>/%s/</span></a>\n' "$name"
             done
             printf '<footer>Built from the repository on %s.</footer>\n' "$(date -u '+%-d %B %Y')"
             printf '</main></body></html>\n'
