@@ -82,8 +82,10 @@ class _TouchHudState extends State<TouchHud> {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    // A small screen is a phone whether or not it has been touched yet.
-    final small = media.size.shortestSide < 700;
+    // A narrow window is a phone. A short one is just a laptop with the
+    // browser chrome taking up room, so width is the test, not shortest
+    // side — otherwise the controls turn up on a desktop nobody touched.
+    final small = media.size.width < 600;
     final show = _touch || small;
     final portrait = media.size.height > media.size.width * 1.05;
 
@@ -176,20 +178,20 @@ class _Hud extends StatelessWidget {
               ),
             ),
 
-            // Where you are.
+            // Where you are, and how far through. Both sit in the bottom
+            // left corner, out of the slide's way: the middle of a slide is
+            // where the content is.
             IgnorePointer(
-  Align(
-                alignment: Alignment.bottomCenter,
+              child: Align(
+                alignment: Alignment.bottomLeft,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 18),
+                  padding: const EdgeInsets.only(left: 14, bottom: 14),
                   child: _Pill('${at + 1} / $total'),
                 ),
               ),
             ),
-
-            // How far through.
             IgnorePointer(
-  Align(
+              child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Container(
                   height: 3,
@@ -205,20 +207,24 @@ class _Hud extends StatelessWidget {
 
             if (portrait)
               IgnorePointer(
-                  child: Align(
-                alignment: Alignment.topCenter,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 14),
-                  child: _Pill('Turn your phone sideways for a bigger view'),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 14),
+                    child: _Pill('Turn your phone sideways for a bigger view'),
+                  ),
                 ),
-              )),
+              ),
 
             if (hint)
               IgnorePointer(
                 child: Align(
-                  alignment: Alignment.center,
-                  child: _Pill('Tap the right side, or swipe, to move on',
-                      large: true),
+                  alignment: Alignment.bottomCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 60),
+                    child: _Pill('Tap the right side, or swipe, to move on',
+                        large: true),
+                  ),
                 ),
               ),
           ],
