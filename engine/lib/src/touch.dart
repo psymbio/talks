@@ -98,15 +98,19 @@ class _TouchHudState extends State<TouchHud> {
           widget.child,
           if (show)
             Positioned.fill(
-              child: IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: _awake ? 1 : 0,
-                  duration: const Duration(milliseconds: 450),
+              child: AnimatedOpacity(
+                opacity: _awake ? 1 : 0,
+                duration: const Duration(milliseconds: 450),
+                // Faded out means out of the way: an invisible button is
+                // worse than no button.
+                child: IgnorePointer(
+                  ignoring: !_awake,
                   child: _Hud(
                     controller: widget.controller,
                     total: widget.total,
                     portrait: portrait,
                     hint: _touch && !_hinted,
+                    onWake: _wake,
                   ),
                 ),
               ),
@@ -123,12 +127,14 @@ class _Hud extends StatelessWidget {
     required this.total,
     required this.portrait,
     required this.hint,
+    required this.onWake,
   });
 
   final DeckController controller;
   final int total;
   final bool portrait;
   final bool hint;
+  final VoidCallback onWake;
 
   @override
   Widget build(BuildContext context) {
@@ -139,60 +145,81 @@ class _Hud extends StatelessWidget {
         final progress = total <= 1 ? 1.0 : (at + 1) / total;
         return Stack(
           children: [
-            // Which way each side of the screen goes.
+            // Which way each side of the screen goes. These are buttons,
+            // not decoration: people press the arrow they can see.
             Align(
               alignment: Alignment.centerLeft,
               child: Padding(
                 padding: const EdgeInsets.only(left: 10),
-                child: _Chevron(Icons.chevron_left_rounded, dim: at == 0),
+                child: _Chevron(
+                  Icons.chevron_left_rounded,
+                  dim: at == 0,
+                  onTap: () {
+                    onWake();
+                    controller.previous();
+                  },
+                ),
               ),
             ),
             Align(
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.only(right: 10),
-                child: _Chevron(Icons.chevron_right_rounded,
-                    dim: at >= total - 1),
+                child: _Chevron(
+                  Icons.chevron_right_rounded,
+                  dim: at >= total - 1,
+                  onTap: () {
+                    onWake();
+                    controller.next();
+                  },
+                ),
               ),
             ),
 
             // Where you are.
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: _Pill('${at + 1} / $total'),
+            IgnorePointer(
+  Align(
+                alignment: Alignment.bottomCenter,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: _Pill('${at + 1} / $total'),
+                ),
               ),
             ),
 
             // How far through.
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                height: 3,
-                color: const Color(0x14000000),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: progress.clamp(0.0, 1.0),
-                  child: Container(color: const Color(0x8A000000)),
+            IgnorePointer(
+  Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  height: 3,
+                  color: const Color(0x14000000),
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: progress.clamp(0.0, 1.0),
+                    child: Container(color: const Color(0x8A000000)),
+                  ),
                 ),
               ),
             ),
 
             if (portrait)
-              Align(
+              IgnorePointer(
+                  child: Align(
                 alignment: Alignment.topCenter,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: _Pill('Turn your phone sideways for a bigger view'),
                 ),
-              ),
+              )),
 
             if (hint)
-              Align(
-                alignment: Alignment.center,
-                child: _Pill('Tap the right side, or swipe, to move on',
-                    large: true),
+              IgnorePointer(
+                child: Align(
+                  alignment: Alignment.center,
+                  child: _Pill('Tap the right side, or swipe, to move on',
+                      large: true),
+                ),
               ),
           ],
         );
@@ -202,23 +229,28 @@ class _Hud extends StatelessWidget {
 }
 
 class _Chevron extends StatelessWidget {
-  const _Chevron(this.icon, {required this.dim});
+  const _Chevron(this.icon, {required this.dim, required this.onTap});
 
   final IconData icon;
   final bool dim;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Opacity(
       opacity: dim ? 0.18 : 1,
-      child: Container(
-        width: 46,
-        height: 46,
-        decoration: const BoxDecoration(
-          color: Color(0x12000000),
-          shape: BoxShape.circle,
+      child: Material(
+        color: const Color(0x12000000),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: dim ? null : onTap,
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: Icon(icon, size: 30, color: const Color(0x99000000)),
+          ),
         ),
-        child: Icon(icon, size: 30, color: const Color(0x99000000)),
       ),
     );
   }

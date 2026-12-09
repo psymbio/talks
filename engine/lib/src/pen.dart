@@ -114,6 +114,42 @@ class InkLayerState extends State<InkLayer> {
               ),
             ),
           ),
+        // With the pen down, a click draws instead of moving the deck. That
+        // has to be impossible to miss, or the next click looks like a
+        // broken slide.
+        if (_on)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: widget.color, width: 3),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 18,
+                    bottom: 18,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 8),
+                      color: widget.color,
+                      child: const Text(
+                        'Pen is down — press D to put it away',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         Positioned(
           right: 18,
           bottom: 18,
